@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Gxoker UBT EXAM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Montserrat:wght@500;700&family=Pyidaungsu:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #00d2ff; 
+            --secondary: #3a7bd5; 
+            --neon-green: #00ff87;
+            --danger: #ff4757; 
+            --dark: #080e1a;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Montserrat', 'Pyidaungsu', sans-serif; }
+        body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; color: #fff; background: #080e1a; }
+
+        /* 🟢 Login Screen */
+        #login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 15px; background: radial-gradient(circle at center, #1e293b, #080e1a); }
+        .glass-card { background: rgba(15, 23, 42, 0.95); border: 1px solid var(--primary); border-radius: 20px; width: 100%; max-width: 380px; overflow: hidden; }
+        input[type="text"] { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--primary); background: rgba(255,255,255,0.1); color: #fff; font-size: 15px; margin-top: 10px; outline: none; }
+        .start-btn { width: 100%; padding: 18px; border: none; background: linear-gradient(90deg, #00d2ff, #3a7bd5); color: #fff; font-weight: 700; cursor: pointer; font-size: 16px; text-transform: uppercase; }
+
+        /* 🔵 Exam Screen */
+        #exam-screen { display: none; flex-direction: column; height: 100dvh; background: #ffffff; color: #1e293b; }
+        .ubt-header { display: flex; background: #000; color: #fff; height: 50px; z-index: 10; border-bottom: 2px solid var(--primary); }
+        .h-box { flex: 1; border-right: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron'; }
+
+        .main-view { display: flex; flex: 1; overflow: hidden; padding: 10px; gap: 10px; }
+        .q-pane { flex: 1.3; position: relative; border-radius: 15px; overflow: hidden; border: 2px solid #e2e8f0; background: #fff; }
+        .q-bg-img { position: absolute; inset: 0; background: url('https://i.imgur.com/EkJK5zz.jpeg') no-repeat center; background-size: cover; opacity: 0.1; pointer-events: none; }
+        .q-content-inner { position: relative; z-index: 2; padding: 15px; height: 100%; overflow-y: auto; }
+        .q-text { font-size: 14px; line-height: 1.6; font-weight: 700; color: #000; white-space: pre-line; }
+        .q-img { width: 100%; border-radius: 10px; margin-bottom: 10px; border: 1px solid #ddd; }
+
+        /* Answer Pane */
+        .a-pane { flex: 1; background: #fff; border-radius: 15px; padding: 15px; overflow-y: auto; border: 1px solid #e2e8f0; }
+        .ans-item { display: flex; align-items: center; padding: 12px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; font-size: 13px; background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; font-weight: 600; }
+        .ans-item.selected { background: var(--secondary); color: #fff; border-color: var(--secondary); }
+        .ans-num { width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 10px; font-size: 11px; flex-shrink: 0; }
+
+        .ubt-footer { display: flex; height: 60px; background: #000; padding: 10px; gap: 10px; }
+        .f-btn { flex: 1; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 11px; border-radius: 10px; background: rgba(255,255,255,0.1); }
+
+        /* 🏆 Result & Full Review System */
+        #result-screen { position: fixed; inset: 0; z-index: 6000; background: #080e1a; display: none; flex-direction: column; align-items: center; padding: 20px; overflow-y: auto; }
+        .result-card { background: #fff; width: 100%; max-width: 400px; border-radius: 25px; padding: 25px; text-align: center; color: #000; margin-bottom: 20px; }
+        
+        .review-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 15px; }
+        .review-item { background: #fff; color: #000; border-radius: 15px; padding: 15px; border-left: 8px solid #ddd; }
+        .rev-correct { border-left-color: var(--neon-green); }
+        .rev-wrong { border-left-color: var(--danger); }
+        .rev-q-text { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: #1e293b; }
+        .rev-opt { font-size: 12px; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px; background: #f1f5f9; border: 1px solid #e2e8f0; }
+        .opt-user { background: #fee2e2; border-color: #fecaca; } /* Wrong user pick */
+        .opt-correct { background: #d1fae5; border-color: #a7f3d0; font-weight: 700; } /* Actual correct */
+
+        @media (max-width: 768px) { .main-view { flex-direction: column; } .q-pane { flex: none; height: 45%; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="glass-card">
+            <div style="background: #000; padding: 20px; text-align: center; font-family: 'Orbitron'; font-weight: 700; color: var(--primary);">GXOKER UBT EXAM</div>
+            <div style="padding: 25px;">
+                <label style="font-size:11px; color:var(--primary); font-weight: bold;">CANDIDATE NAME</label>
+                <input type="text" id="c-name" placeholder="Name">
+                <div style="display:flex; gap:15px; margin-top:20px; align-items:center;">
+                    <img id="img-prev" src="https://i.imgur.com/edHMTVH.jpeg" style="width:70px; height:90px; border-radius:10px; border:2px solid var(--primary); object-fit:cover;">
+                    <label for="file-input" style="background:var(--primary); padding:10px 15px; border-radius:8px; cursor:pointer; font-size:10px; font-weight: 900; color:#000;">UPLOAD</label>
+                    <input type="file" id="file-input" accept="image/*" style="display:none;">
+                </div>
+            </div>
+            <button class="start-btn" id="start-btn">START EXAM</button>
+        </div>
+    </div>
+
+    <div id="exam-screen">
+        <div class="ubt-header">
+            <div class="h-box" id="d-name">CANDIDATE</div>
+            <div class="h-box" id="timer-val" style="color:var(--neon-green); font-size: 14px;">20:00</div>
+            <div class="h-box">REMAIN: <span id="rem-count">20</span></div>
+        </div>
+        <div class="main-view">
+            <div class="q-pane">
+                <div class="q-bg-img"></div>
+                <div class="q-content-inner" id="q-content"></div>
+            </div>
+            <div class="a-pane" id="ans-list"></div>
+        </div>
+        <div class="ubt-footer">
+            <div class="f-btn" onclick="step(-1)">PREV</div>
+            <div class="f-btn" onclick="step(1)">NEXT</div>
+            <div class="f-btn" id="sub-btn" style="background:var(--danger); border:none;">SUBMIT</div>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <div class="result-card">
+            <img id="r-photo" style="width:90px; height:110px; border-radius:10px; border:2px solid var(--secondary); object-fit:cover;">
+            <h2 id="r-name" style="margin: 10px 0 5px; font-size: 18px;">NAME</h2>
+            <div id="res-score" style="font-size:55px; font-weight:900; color:var(--secondary);">0</div>
+            <p style="font-weight:700; color:#64748b;">SCORE OBTAINED</p>
+            <button style="width:100%; padding:14px; border-radius:10px; background:#080e1a; color:#fff; border:none; font-weight:bold; cursor:pointer;" onclick="location.reload()">RETAKE TEST</button>
+        </div>
+        <div class="review-container" id="review-list"></div>
+    </div>
+
+<script>
+    const questions = [
+        { q: "[1-2] 다음 그림을 보고 맞는 단어나 문장을 고르십시오.\n1.", i: "https://i.imgur.com/AYEkjlf.jpeg", a: ["빗자루로 바닥을 쓸고 있습니다.", "걸레로 창문을 닦고 있습니다.", "청소기로 방을 청소하고 있습니다.", "쓰레기를 쓰레기통에 버리고 있습니다."], c: 2 },
+        { q: "2.", i: "https://i.imgur.com/HhuWoN1.jpeg", a: ["밥과 같이 먹는 반찬입니다.", "후식으로 먹는 과일입니다.", "마트에서 파는 식재료입니다.", "요리를 할 때 쓰는 양념입니다."], c: 0 },
+        { q: "[3-4] 다음 중 () 부분이 문법적으로 맞는 것을 고르십시오.\n3.", a: ["배가 (아파서) 병원에 갔습니다.", "날씨가 (좋고) 우산을 가져가세요.", "밥을 (먹으면) 숙제를 했습니다.", "한국에 (와서) 영화를 봤습니다."], c: 0 },
+        { q: "4.", a: ["영화가 (재미있지만) 친구와 봤어요.", "노래를 (들으면서) 공부를 해요.", "학교에 (가거나) 공부를 안 해요.", "숙제를 (하고) 자지 않았어요."], c: 1 },
+        { q: "[5-6] 빈칸에 들어갈 가장 알맞은 것을 고르십시오.\n5. 어제는 월급날이었습니다. 그래서 부모님께 드릴 ________을/를 사고 맛있는 음식도 먹었습니다.", a: ["가구", "선물", "도구", "기계"], c: 1 },
+        { q: "6. 한국에서는 식사를 할 때 숟가락과 ______을/를 사용합니다. 밥은 숟가락으로 먹고 반찬은 이것으로 집어 먹습니다.", a: ["칼", "포크", "젓가락", "빨대"], c: 2 },
+        { q: "[7-8] 다음 질문에 답하십시오.\n7. 다음 단어의 비슷한 말은 무엇입니까?\n[ 옷을 사다 ]", a: ["입다", "고르다", "구매하다", "빌리다"], c: 2 },
+        { q: "8. 다음 단어의 반대말은 무엇입니까?\n[ 창문을 열다 ]", a: ["끄다", "닫다", "켜다", "닦다"], c: 1 },
+        { q: "9. 다음은 외국인 근로자가 좋아하는 한국 음식에 대한 조사입니다. 옳은 것은?", i: "https://i.imgur.com/UKgLMgk.jpeg", a: ["김치찌개를 가장 좋아합니다.", "비빔밥을 좋아하는 사람이 가장 적습니다.", "불고기를 좋아하는 사람이 가장 많습니다.", "삼겹살이 비빔밥보다 인기가 많습니다."], c: 2 },
+        { q: "10. 다음 중 '교통수단'이 아닌 것은 무엇입니까?", i: "https://i.imgur.com/JHmohzl.jpeg", a: ["버스", "지하철", "자전거", "냉장고"], c: 3 },
+        { q: "11. 다음 글을 읽고 내용과 같은 것을 고르십시오.\n\"한국 사람들은 인사할 때 고개를 숙여서 예의를 표합니다. 처음 만나는 사람에게는 '안녕하세요'라고 인사하고, 헤어질 때는 '안녕히 가세요' 또는 '안녕히 계세요'라고 인사합니다.\"", a: ["한국 사람들은 인사할 때 손을 흔들지 않습니다.", "헤어질 때는 인사를 하지 않아도 됩니다.", "처음 만나는 사람에게는 반말을 합니다.", "고개를 숙여서 인사하는 것은 예의가 바른 행동입니다."], c: 3 },
+        { q: "12. 제주도는 한국의 남쪽에 있는 아주 큰 섬입니다. 경치가 아름다워서 많은 관광객이 방문합니다. 제주도에는 한라산이라는 높은 산이 있고, 바다에서 잡은 싱싱한 생선 요리가 유명합니다.", a: ["제주도는 한국의 북쪽에 있습니다.", "제주도에는 산이 없습니다.", "제주도는 관광객들이 많이 찾는 섬입니다.", "제주도에서는 생선을 먹을 수 없습니다."], c: 2 },
+        { q: "13. 어제 시장에 ______ 사과가 아주 싸서 많이 샀습니다.", a: ["갔더니", "가려고", "가든지", "가지만"], c: 0 },
+        { q: "14. 날씨가 더우면 ________을/를 켜서 방을 시원하게 만듭니다.", a: ["가습기", "에어컨", "세탁기", "소화기"], c: 1 },
+        { q: "15. 다음 글을 읽고 무엇에 대한 글인지 고르십시오.\n이것은 한국의 전통 옷입니다. 요즘은 명절이나 결혼식 같은 특별한 날에 주로 입습니다. 색깔이 아주 아름답고 모양이 우아합니다.", a: ["한복", "양복", "운동복", "작업복"], c: 0 },
+        { q: "16. 이것은 아픈 사람을 치료해 주는 곳입니다. 감기에 걸리거나 몸이 아프면 이곳에 가서 의사 선생님께 진찰을 받아야 합니다.", a: ["은행", "병원", "서점", "공원"], c: 1 },
+        { q: "17. 다음 글을 읽고 내용과 같은 것을 고르십시오.\n한국의 지하철은 아주 깨끗하고 편리합니다. 지하철 안에는 노약자나 임산부를 위한 전용 좌석이 있습니다. 자리가 비어 있어도 그분들을 위해 비워 두는 것이 좋습니다.", a: ["지하철 안에는 전용 좌석이 없습니다.", "자리가 비어 있으면 아무나 앉아도 됩니다.", "지하철은 이용하기 아주 어렵고 불편합니다.", "노약자석은 비워 두는 것이 예의입니다."], c: 3 },
+        { q: "18. 한국 음식은 맵고 짠 것이 많지만 건강에 좋은 음식이 많습니다. 특히 김치는 비타민이 풍부하고 소화를 도와주는 대표적인 발효 식품입니다.", a: ["김치는 건강에 좋지 않은 음식입니다.", "한국 음식은 전혀 맵지 않습니다.", "김치는 소화를 도와주는 발효 식품입니다.", "김치에는 비타민이 들어 있지 않습니다."], c: 2 },
+        { q: "19. 다음 설명에 알맞은 어휘를 고르십시오.\n물건을 사고 나서 돈을 낸 것을 증명하기 위해 받는 종이는 무엇입니까?", a: ["영수증", "명함", "편지", "지도"], c: 0 },
+        { q: "20. 비가 올 때 몸이 젖지 않도록 머리 위로 받쳐서 쓰는 물건은 무엇입니까?", a: ["모자", "안경", "우산", "장갑"], c: 2 }
+    ];
+
+    let idx = 0, userAns = Array(20).fill(null), clock = 1200, timerId, userPhoto = "https://i.imgur.com/edHMTVH.jpeg";
+
+    document.getElementById('file-input').onchange = (e) => {
+        const file = e.target.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { userPhoto = ev.target.result; document.getElementById('img-prev').src = userPhoto; };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    document.getElementById('start-btn').onclick = () => {
+        const nameInput = document.getElementById('c-name');
+        if(!nameInput.value.trim()) { alert("Enter Name!"); return; }
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('exam-screen').style.display = 'flex';
+        document.getElementById('d-name').innerText = nameInput.value.toUpperCase();
+        render();
+        timerId = setInterval(() => {
+            clock--;
+            let m = Math.floor(clock/60), s = clock%60;
+            document.getElementById('timer-val').innerText = `${m}:${s<10?'0':''}${s}`;
+            if(clock <= 0) finish();
+        }, 1000);
+    };
+
+    function render() {
+        const qData = questions[idx];
+        let imgTag = qData.i ? `<img src="${qData.i}" class="q-img">` : "";
+        document.getElementById('q-content').innerHTML = `<div style="color:var(--secondary); font-size:11px; font-weight:700; margin-bottom:10px;">QUESTION ${idx+1}/20</div>${imgTag}<div class="q-text">${qData.q}</div>`;
+        document.getElementById('ans-list').innerHTML = qData.a.map((opt, i) => `
+            <div class="ans-item ${userAns[idx] === i ? 'selected' : ''}" onclick="pick(${i})">
+                <div class="ans-num">${i+1}</div><div>${opt}</div>
+            </div>`).join('');
+        document.getElementById('rem-count').innerText = 20 - userAns.filter(a => a !== null).length;
+    }
+
+    window.pick = (i) => { userAns[idx] = i; render(); };
+    window.step = (d) => { if(idx+d >= 0 && idx+d < 20) { idx += d; render(); } };
+
+    function finish() {
+        if(!confirm("Submit Exam?")) return;
+        clearInterval(timerId);
+        let correctCount = userAns.filter((ans, i) => ans === questions[i].c).length;
+        let score = correctCount * 5;
+        let name = document.getElementById('c-name').value;
+
+        // Google Sheet Submit
+        const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdyde4M3Rs-12yaC90oqwZ8KNLKrGEbqgNIOEcldK0TS2lGvg/formResponse";
+        const formData = new FormData();
+        formData.append("entry.79304240", name); 
+        formData.append("entry.914056875", score);
+        fetch(FORM_URL, { method: "POST", mode: "no-cors", body: formData });
+
+        document.getElementById('r-name').innerText = name.toUpperCase();
+        document.getElementById('r-photo').src = userPhoto;
+        document.getElementById('res-score').innerText = score;
+
+        // 🟢 Review Answer Functionality
+        let reviewHtml = questions.map((q, i) => {
+            const isCorrect = userAns[i] === q.c;
+            let optsHtml = q.a.map((opt, oIdx) => {
+                let statusClass = "";
+                if(oIdx === q.c) statusClass = "opt-correct";
+                else if(oIdx === userAns[i] && !isCorrect) statusClass = "opt-user";
+                return `<div class="rev-opt ${statusClass}">${oIdx+1}. ${opt}</div>`;
+            }).join('');
+
+            return `
+                <div class="review-item ${isCorrect ? 'rev-correct' : 'rev-wrong'}">
+                    <div style="font-weight:700; margin-bottom:5px;">Q${i+1}. ${isCorrect ? '✅ CORRECT' : '❌ WRONG'}</div>
+                    ${q.i ? `<img src="${q.i}" style="width:100px; border-radius:5px; margin-bottom:8px;">` : ""}
+                    <div class="rev-q-text">${q.q}</div>
+                    ${optsHtml}
+                </div>`;
+        }).join('');
+        
+        document.getElementById('review-list').innerHTML = `
+            <h3 style="color:#fff; font-family:'Orbitron'; margin:10px 0;">DETAILED REVIEW</h3>
+            ${reviewHtml}`;
+        
+        document.getElementById('exam-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'flex';
+    }
+
+    document.getElementById('sub-btn').onclick = finish;
+</script>
+</body>
+  </html>
+
